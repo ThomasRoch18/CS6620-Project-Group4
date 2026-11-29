@@ -3,3 +3,5 @@ pentest-task.json
 target-task.json
 pentest-queue.json
 dispatcher.zip
+reconciler.zip
+ecs-stopped-rule.json

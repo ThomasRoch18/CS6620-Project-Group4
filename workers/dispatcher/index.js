@@ -37,6 +37,8 @@ exports.handler = async (event) => {
               environment: [
                 { name: "SCAN_ID", value: scanId },
                 { name: "TARGET_URL", value: targetUrl },
+                // internal targets the SSRF guard should still allow (our test target)
+                { name: "ALLOWED_TARGETS", value: process.env.ALLOWED_TARGETS || "" },
               ],
             },
           ],

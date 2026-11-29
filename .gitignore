@@ -5,3 +5,5 @@ pentest-queue.json
 dispatcher.zip
 reconciler.zip
 ecs-stopped-rule.json
+sweeper.zip
+sweep-result.json

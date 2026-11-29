@@ -53,7 +53,7 @@ resource "aws_lambda_function" "python" {
 
   function_name = "${var.project_name}-${each.key}"
 
-  role    = aws_iam_role.services[each.key].arn
+  role    = local.lab_role_arn
   handler = "handler.lambda_handler"
   runtime = "python3.12"
 
@@ -86,7 +86,7 @@ resource "aws_lambda_function" "python" {
 resource "aws_lambda_function" "sast" {
   function_name = "${var.project_name}-sast-worker"
 
-  role         = aws_iam_role.services["sast"].arn
+  role         = local.lab_role_arn
   package_type = "Image"
 
   image_uri = "${aws_ecr_repository.sast.repository_url}:latest"

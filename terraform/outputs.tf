@@ -69,24 +69,31 @@ output "dashboard_asg_name" {
   value       = aws_autoscaling_group.dashboard.name
 }
 
-# IAM Role ARNs
 
-output "dashboard_instance_profile_arn" {
-  value = aws_iam_instance_profile.dashboard.arn
+# ---------------------------------------
+# Existing AWS Academy IAM References
+# ---------------------------------------
+
+output "dashboard_instance_profile_name" {
+  description = "Existing EC2 instance profile"
+  value       = var.dashboard_instance_profile_name
 }
 
 output "ecs_execution_role_arn" {
-  value = aws_iam_role.services["ecs_execution"].arn
+  description = "ECS execution role (LabRole)"
+  value       = local.lab_role_arn
 }
 
 output "pentest_task_role_arn" {
-  value = aws_iam_role.services["pentest"].arn
+  description = "ECS task role (LabRole)"
+  value       = local.lab_role_arn
 }
 
 output "lambda_role_arns" {
+  description = "IAM role used by Lambda functions"
   value = {
     for role in ["sast", "dispatcher", "reconciler", "notifier"] :
-    role => aws_iam_role.services[role].arn
+    role => local.lab_role_arn
   }
 }
 

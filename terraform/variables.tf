@@ -15,3 +15,15 @@ variable "environment" {
   type        = string
   default     = "dev"
 }
+
+variable "lab_role_name" {
+  description = "Existing IAM role supplied by AWS Academy"
+  type        = string
+  default     = "LabRole"
+}
+
+variable "dashboard_instance_profile_name" {
+  description = "Existing EC2 instance profile supplied by AWS Academy"
+  type        = string
+  default     = "LabInstanceProfile"
+}

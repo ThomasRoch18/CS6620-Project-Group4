@@ -123,7 +123,7 @@ resource "aws_launch_template" "dashboard" {
 
 
   iam_instance_profile {
-    arn = aws_iam_instance_profile.dashboard.arn
+    name = var.dashboard_instance_profile_name
   }
 
 }

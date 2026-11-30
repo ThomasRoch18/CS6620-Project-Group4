@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Scan history{% endblock %}
+{% block head %}<meta http-equiv="refresh" content="10">{% endblock %}
+{% block content %}
+<h1>Scan history</h1>
+<p class="lede">Latest 50 scans for {{ team }}. This page refreshes every 10 seconds.</p>
+{% if scans %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Started</th><th>Type</th><th>Target</th><th>Status</th><th>Findings</th></tr></thead>
+  <tbody>
+  {% for s in scans %}
+    <tr{% if s|sev('HIGH') %} class="row-high"{% endif %}>
+      <td><a href="{{ url_for('scan_detail', scan_id=s.scanId) }}">{{ s.createdAt|replace('T', ' ')|replace('Z', '') }}</a></td>
+      <td>{{ 'Code' if s.type == 'SAST' else 'API' }}</td>
+      <td class="target">{{ s.target }}</td>
+      <td><span class="status status-{{ s.status|lower }}">{{ s.status|capitalize }}</span></td>
+      <td class="findings {{ 'hit-high' if s|sev('HIGH') }}">{{ s|findings_summary or '–' }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">No scans yet. <a href="{{ url_for('index') }}">Start your first scan</a>.</p>
+{% endif %}
+{% endblock %}

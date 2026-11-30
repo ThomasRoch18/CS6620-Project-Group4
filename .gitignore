@@ -31,3 +31,8 @@ terraform/*-placeholder.zip
 .aws/
 .env
 .env.*
+setup/.state
+setup/.state.tmp
+.env
+__pycache__/
+*.zip

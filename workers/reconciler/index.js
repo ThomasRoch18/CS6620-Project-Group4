@@ -11,6 +11,8 @@
 
 const { markFailed } = require("../shared/jobs");
 
+const CONTAINER_NAME = process.env.CONTAINER_NAME || "pentest-worker";
+
 exports.handler = async (event) => {
   if (event.Records) {
     // Messages from a dead-letter queue
@@ -44,7 +46,7 @@ async function handleStoppedTask(detail) {
   const scanId = detail.startedBy;
   if (!scanId) return;
 
-  const container = (detail.containers || []).find((c) => c.name === "pentest-worker");
+  const container = (detail.containers || []).find((c) => c.name === CONTAINER_NAME);
   const exitCode = container ? container.exitCode : undefined;
 
   // Exit code 0 means the worker finished normally (it already saved its result).

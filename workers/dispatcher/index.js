@@ -10,6 +10,7 @@
 const { ECSClient, RunTaskCommand } = require("@aws-sdk/client-ecs");
 
 const ecs = new ECSClient({});
+const CONTAINER_NAME = process.env.CONTAINER_NAME || "pentest-worker";
 
 exports.handler = async (event) => {
   // The queue trigger uses batch size 1, so there is one message each time.
@@ -33,7 +34,7 @@ exports.handler = async (event) => {
         overrides: {
           containerOverrides: [
             {
-              name: "pentest-worker",
+              name: CONTAINER_NAME,
               environment: [
                 { name: "SCAN_ID", value: scanId },
                 { name: "TARGET_URL", value: targetUrl },

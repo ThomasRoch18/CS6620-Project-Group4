@@ -22,10 +22,20 @@ async function scanCode(code) {
   return scanner.scanCode(code);
 }
 
+// Runs the provided scanner on every file in a folder (used for zip uploads).
+// The scanner returns findings grouped by file, like
+//   { "src/app.js": [finding, ...], "src/db.js": [finding, ...] }
+// so we combine them into one list, the same shape scanCode returns.
+async function scanDirectory(dir) {
+  const scanner = await loadScanner();
+  const findingsByFile = await scanner.scanDirectory(dir);
+  return Object.values(findingsByFile).flat();
+}
+
 // Counts findings by severity, e.g. { HIGH: 2, MEDIUM: 1, LOW: 0 }.
 // This summary is saved in DynamoDB for the dashboard and alerts.
 function countSeverities(result) {
-  const findings = result; // scanCode returns a list of findings
+  const findings = result; // the scanner returns a list of findings
   const counts = { HIGH: 0, MEDIUM: 0, LOW: 0 };
   for (const finding of findings) {
     const severity = String(finding.severity).toUpperCase();
@@ -34,4 +44,4 @@ function countSeverities(result) {
   return counts;
 }
 
-module.exports = { scanCode, countSeverities };
+module.exports = { scanCode, scanDirectory, countSeverities };

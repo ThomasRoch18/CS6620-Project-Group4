@@ -7,3 +7,4 @@ reconciler.zip
 ecs-stopped-rule.json
 sweeper.zip
 sweep-result.json
+node_modules/

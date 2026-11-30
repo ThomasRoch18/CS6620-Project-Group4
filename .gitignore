@@ -9,3 +9,25 @@ sweeper.zip
 sweep-result.json
 node_modules/
 zip-test.zip
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+*.tfvars
+# Generated Lambda placeholder packages
+terraform/*-placeholder.zip
+
+# AWS credentials and secrets
+.aws/
+.env
+.env.*

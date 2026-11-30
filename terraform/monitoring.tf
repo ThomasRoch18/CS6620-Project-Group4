@@ -59,9 +59,7 @@ resource "aws_cloudwatch_metric_alarm" "lambda_errors" {
 
   treat_missing_data = "notBreaching"
 
-  alarm_actions = [
-    aws_sns_topic.scan_notifications.arn
-  ]
+  alarm_actions = [aws_sns_topic.ops.arn]
 }
 
 # ---------------------------------------
@@ -95,8 +93,6 @@ resource "aws_cloudwatch_metric_alarm" "dlq_messages" {
 
   treat_missing_data = "notBreaching"
 
-  alarm_actions = [
-    aws_sns_topic.scan_notifications.arn
-  ]
+  alarm_actions = [aws_sns_topic.ops.arn]
 }
 

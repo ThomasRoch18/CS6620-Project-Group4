@@ -46,15 +46,16 @@ resource "aws_cloudwatch_event_rule" "reconcile_schedule" {
 
 resource "aws_cloudwatch_event_target" "reconcile_schedule" {
   rule      = aws_cloudwatch_event_rule.reconcile_schedule.name
-  target_id = "scheduled-reconciler"
-  arn       = aws_lambda_function.python["reconciler"].arn
+  target_id = "scheduled-sweeper"
+  arn       = aws_lambda_function.sweeper.arn
 }
 
-resource "aws_lambda_permission" "scheduled_reconciler" {
-  statement_id  = "AllowScheduledReconciliation"
+resource "aws_lambda_permission" "scheduled_sweeper" {
+  statement_id  = "AllowScheduledSweeper"
   action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.python["reconciler"].function_name
+  function_name = aws_lambda_function.sweeper.function_name
 
   principal  = "events.amazonaws.com"
   source_arn = aws_cloudwatch_event_rule.reconcile_schedule.arn
 }
+

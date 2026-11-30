@@ -2,7 +2,7 @@
 # ECR - SAST Docker Repository
 # ---------------------------------------
 resource "aws_ecr_repository" "sast" {
-  name                 = "${var.project_name}-sast"
+  name                 = local.resource_names.sast_ecr
   image_tag_mutability = "MUTABLE"
   force_delete         = false
 
@@ -23,7 +23,7 @@ resource "aws_ecr_repository" "sast" {
 # ECR - PenTest Docker Repository
 # ---------------------------------------
 resource "aws_ecr_repository" "pentest" {
-  name                 = "${var.project_name}-pentest"
+  name                 = local.resource_names.pentest_ecr
   image_tag_mutability = "MUTABLE"
   force_delete         = false
 
@@ -44,7 +44,7 @@ resource "aws_ecr_repository" "pentest" {
 # ECS Cluster - PenTest Workers
 # ---------------------------------------
 resource "aws_ecs_cluster" "pentest" {
-  name = "${var.project_name}-pentest-cluster"
+  name = local.resource_names.ecs_cluster
 
   setting {
     name  = "containerInsights"
@@ -65,9 +65,8 @@ resource "aws_ecs_task_definition" "pentest" {
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
 
-  # 0.5 vCPU and 1 GB RAM
-  cpu    = "512"
-  memory = "1024"
+  cpu    = "256"
+  memory = "512"
 
   execution_role_arn = local.lab_role_arn
   task_role_arn      = local.lab_role_arn
@@ -85,16 +84,12 @@ resource "aws_ecs_task_definition" "pentest" {
 
       environment = [
         {
-          name  = "ARTIFACTS_BUCKET"
-          value = aws_s3_bucket.artifacts.id
-        },
-        {
-          name  = "JOBS_TABLE"
+          name  = "TABLE_NAME"
           value = aws_dynamodb_table.jobs.name
         },
         {
-          name  = "AWS_REGION"
-          value = var.aws_region
+          name  = "BUCKET_NAME"
+          value = aws_s3_bucket.artifacts.id
         }
       ]
 
@@ -112,5 +107,18 @@ resource "aws_ecs_task_definition" "pentest" {
 
   tags = {
     Name = "${var.project_name}-pentest-task"
+  }
+}
+
+resource "aws_ecr_repository" "test_target" {
+  name                 = local.resource_names.test_target_ecr
+  image_tag_mutability = "MUTABLE"
+
+  image_scanning_configuration {
+    scan_on_push = true
+  }
+
+  encryption_configuration {
+    encryption_type = "AES256"
   }
 }

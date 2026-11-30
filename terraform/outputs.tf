@@ -18,10 +18,16 @@ output "pentest_queue_arn" {
   value = aws_sqs_queue.pentest.arn
 }
 
-# SNS Topic ARN
+# SNS Topic ARNs
 
-output "scan_notifications_topic_arn" {
-  value = aws_sns_topic.scan_notifications.arn
+output "findings_topic_arn" {
+  description = "SNS topic for HIGH-severity security findings"
+  value       = aws_sns_topic.findings.arn
+}
+
+output "ops_topic_arn" {
+  description = "SNS topic for operational CloudWatch alarms"
+  value       = aws_sns_topic.ops.arn
 }
 
 # ECR Repository URLs

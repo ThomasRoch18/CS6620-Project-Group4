@@ -66,11 +66,11 @@ resource "aws_lambda_function" "python" {
 
   environment {
     variables = {
-      COMPONENT        = each.key
-      JOBS_TABLE       = aws_dynamodb_table.jobs.name
-      ARTIFACTS_BUCKET = aws_s3_bucket.artifacts.id
-      ECS_CLUSTER      = aws_ecs_cluster.pentest.arn
-      SNS_TOPIC_ARN    = aws_sns_topic.scan_notifications.arn
+      CLUSTER          = aws_ecs_cluster.pentest.arn
+      TASK_DEFINITION  = aws_ecs_task_definition.pentest.arn
+      SUBNETS          = join(",", aws_subnet.private[*].id)
+      SECURITY_GROUPS  = aws_security_group.pentest.id
+      ASSIGN_PUBLIC_IP = "DISABLED"
     }
   }
 

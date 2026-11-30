@@ -7,7 +7,7 @@ variable "aws_region" {
 variable "project_name" {
   description = "Project name used for resource naming"
   type        = string
-  default     = "CC6620-Project"
+  default     = "ush"
 }
 
 variable "environment" {
@@ -35,20 +35,20 @@ variable "dashboard_instance_profile_name" {
 variable "resource_name_overrides" {
   description = "Optional names for existing team resources"
   type = object({
-    artifacts_bucket   = optional(string)
-    jobs_table         = optional(string)
+    artifacts_bucket = optional(string)
+    jobs_table       = optional(string)
 
-    sast_ecr           = optional(string)
-    pentest_ecr        = optional(string)
+    sast_ecr    = optional(string)
+    pentest_ecr = optional(string)
 
-    sast_queue         = optional(string)
-    pentest_queue      = optional(string)
+    sast_queue    = optional(string)
+    pentest_queue = optional(string)
 
-    dispatcher_lambda  = optional(string)
-    reconciler_lambda  = optional(string)
-    notifier_lambda    = optional(string)
+    dispatcher_lambda = optional(string)
+    reconciler_lambda = optional(string)
+    notifier_lambda   = optional(string)
 
-    notifications_sns  = optional(string)
+    notifications_sns = optional(string)
   })
 
   default = {}

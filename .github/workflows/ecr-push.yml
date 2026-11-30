@@ -23,6 +23,10 @@ jobs:
             dockerfile: workers/pentest-worker/Dockerfile
             repository: CC6620-Project-pentest
 
+          - worker: test-target
+            dockerfile: workers/test-target/Dockerfile
+            repository: ush-test-target
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

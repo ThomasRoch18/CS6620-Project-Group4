@@ -17,11 +17,11 @@ jobs:
         include:
           - worker: sast
             dockerfile: workers/sast-worker/Dockerfile
-            repository: CC6620-Project-sast
+            repository: ush-sast-worker
 
           - worker: pentest
             dockerfile: workers/pentest-worker/Dockerfile
-            repository: CC6620-Project-pentest
+            repository: ush-pentest-worker
 
           - worker: test-target
             dockerfile: workers/test-target/Dockerfile

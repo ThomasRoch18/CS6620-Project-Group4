@@ -1,3 +1,14 @@
+sast-queue.json
+pentest-task.json
+target-task.json
+pentest-queue.json
+dispatcher.zip
+reconciler.zip
+ecs-stopped-rule.json
+sweeper.zip
+sweep-result.json
+node_modules/
+zip-test.zip
 # Terraform
 **/.terraform/*
 *.tfstate

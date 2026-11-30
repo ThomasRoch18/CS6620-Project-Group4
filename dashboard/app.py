@@ -16,7 +16,7 @@ from flask import Flask, abort, jsonify, redirect, render_template, request, url
 
 REGION = os.environ.get("AWS_REGION", "us-east-1")
 TABLE_NAME = os.environ["TABLE_NAME"]
-REPORTS_BUCKET = os.environ["REPORTS_BUCKET"]
+BUCKET_NAME = os.environ["BUCKET_NAME"]
 SAST_QUEUE_URL = os.environ["SAST_QUEUE_URL"]
 PENTEST_QUEUE_URL = os.environ["PENTEST_QUEUE_URL"]
 DEFAULT_TEAM = os.environ.get("DEFAULT_TEAM", "team-a")
@@ -31,7 +31,8 @@ app = Flask(__name__)
 
 
 def now_iso():
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    """ISO 8601 UTC with milliseconds, e.g. 2026-11-29T19:57:01.709Z (contracts.md)."""
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
 def create_job(scan_id, scan_type, target, team_id):
@@ -44,7 +45,7 @@ def create_job(scan_id, scan_type, target, team_id):
             "type": scan_type,
             "target": target,
             "status": "QUEUED",
-            "activeStatus": "ACTIVE",  # sparse GSI2 key, removed when the job finishes
+            "activeStatus": "QUEUED",  # sparse GSI2 key: QUEUED, then RUNNING, removed when finished
             "createdAt": ts,
             "updatedAt": ts,
             "attempts": 0,
@@ -125,7 +126,7 @@ def presign_upload():
     key = f"uploads/{scan_id}.zip"
     url = s3.generate_presigned_url(
         "put_object",
-        Params={"Bucket": REPORTS_BUCKET, "Key": key, "ContentType": "application/zip"},
+        Params={"Bucket": BUCKET_NAME, "Key": key, "ContentType": "application/zip"},
         ExpiresIn=300,
     )
     return jsonify({"scanId": scan_id, "uploadUrl": url, "s3Key": key})
@@ -143,7 +144,7 @@ def submit_zip():
         return jsonify({"error": "Invalid scan id."}), 400
     key = f"uploads/{scan_id}.zip"
     try:
-        s3.head_object(Bucket=REPORTS_BUCKET, Key=key)
+        s3.head_object(Bucket=BUCKET_NAME, Key=key)
     except ClientError:
         return jsonify({"error": "Upload not found. Upload the zip again."}), 400
     create_job(scan_id, "SAST", key, team)
@@ -178,7 +179,7 @@ def scan_detail(scan_id):
     report = None
     if item.get("status") == "COMPLETE" and item.get("s3ReportKey"):
         try:
-            obj = s3.get_object(Bucket=REPORTS_BUCKET, Key=item["s3ReportKey"])
+            obj = s3.get_object(Bucket=BUCKET_NAME, Key=item["s3ReportKey"])
             report = json.loads(obj["Body"].read())
         except (ClientError, ValueError):
             report = None
@@ -192,9 +193,29 @@ def scan_status(scan_id):
     return jsonify({"scanId": scan_id, "status": item.get("status"), "updatedAt": item.get("updatedAt")})
 
 
+# Severity levels per scan type, in display order (contracts.md, severityCounts).
+SEVERITY_LEVELS = {
+    "SAST": ["HIGH", "MEDIUM", "LOW"],
+    "PENTEST": ["PASS", "FAIL", "WARNING", "HIGH"],
+}
+
+
 @app.template_filter("sev")
 def sev_filter(item, level):
     return int((item.get("severityCounts") or {}).get(level, 0))
+
+
+@app.template_global()
+def severity_levels(item):
+    return SEVERITY_LEVELS.get(item.get("type"), SEVERITY_LEVELS["SAST"])
+
+
+@app.template_filter("findings_summary")
+def findings_summary(item):
+    """Compact per-type summary for the history table, e.g. "2 high, 3 medium, 1 low"."""
+    if not item.get("severityCounts"):
+        return ""
+    return ", ".join(f"{sev_filter(item, lvl)} {lvl.lower()}" for lvl in severity_levels(item))
 
 
 if __name__ == "__main__":

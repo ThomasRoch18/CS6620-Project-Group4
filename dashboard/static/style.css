@@ -2,6 +2,7 @@
   --bg: #EEF1F4; --panel: #FFFFFF; --ink: #17202B; --soft: #556170; --rule: #CBD3DC;
   --accent: #2357C6; --accent-ink: #FFFFFF;
   --high: #B8322A; --medium: #A8701A; --low: #2F7D54;
+  --row-high: #FBECEA;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -9,6 +10,7 @@
     --bg: #12171E; --panel: #1A212B; --ink: #E6EAF0; --soft: #9AA6B5; --rule: #2E3846;
     --accent: #6E9BFF; --accent-ink: #0E1420;
     --high: #FF7A6E; --medium: #E8B04E; --low: #6CCB97;
+    --row-high: #2E1D1F;
     color-scheme: dark;
   }
 }
@@ -45,6 +47,9 @@ tr:last-child td { border-bottom: 0; }
 td.target { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
 td.num { text-align: right; font-variant-numeric: tabular-nums; }
 td.hit-high { color: var(--high); font-weight: 600; }
+tr.row-high td { background: var(--row-high); }
+tr.row-high td:first-child { box-shadow: inset 4px 0 0 var(--high); }
+td.findings { font-variant-numeric: tabular-nums; }
 .status { font-weight: 500; }
 .status-queued { color: var(--soft); }
 .status-running { color: var(--accent); }
@@ -73,6 +78,10 @@ td.hit-high { color: var(--high); font-weight: 600; }
 .count.high { border-left-color: var(--high); }
 .count.medium { border-left-color: var(--medium); }
 .count.low { border-left-color: var(--low); }
+/* Pentest results: PASS green, FAIL red, WARNING amber, HIGH red. */
+.count.pass { border-left-color: var(--low); }
+.count.fail { border-left-color: var(--high); }
+.count.warning { border-left-color: var(--medium); }
 .report { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 1rem; overflow-x: auto; font: 13px/1.5 "IBM Plex Mono", Consolas, monospace; max-height: 480px; }
 .meta { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1.5rem; margin-top: 2rem; color: var(--soft); }
 .meta dd { margin: 0; color: var(--ink); }

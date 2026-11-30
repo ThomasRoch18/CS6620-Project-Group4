@@ -26,10 +26,11 @@ Copy these folders into the team repo (`dashboard/`, `lambdas/notifier/`, `setup
 1. Submit a snippet in the browser. Show the item in DynamoDB (QUEUED) and the message in SQS
    (Send and receive messages > Poll).
 2. `python scripts/fake_complete.py <scanId> --high 2` (stands in for Person 2's worker).
-   Dashboard moves to Complete and shows the report.
+   Dashboard moves to Complete and shows the report. For an API test use
+   `--pass 4 --fail 1 --warning 1 --high 1` instead (with no flags, type-aware defaults are used).
 3. Show the notifier's CloudWatch logs (`alert_sent`) and the email arriving.
-4. `python scripts/fake_complete.py <otherScanId> --fail "Task exited with code 1"` to show a failed scan.
-5. Alarm: send 1 message straight to `ush-dev-sast-dlq`, wait ~1-2 minutes, show the alarm go to ALARM
+4. `python scripts/fake_complete.py <otherScanId> --error "Blocked: internal address"` to show a failed scan.
+5. Alarm: send 1 message straight to `ush-sast-dlq`, wait ~1-2 minutes, show the alarm go to ALARM
    and the ops email.
 
 ## Troubleshooting

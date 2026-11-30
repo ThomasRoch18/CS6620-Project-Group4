@@ -22,9 +22,9 @@
 
 {% if scan.status == 'COMPLETE' %}
 <div class="counts">
-  <div class="count high"><strong>{{ scan|sev('HIGH') }}</strong> high</div>
-  <div class="count medium"><strong>{{ scan|sev('MEDIUM') }}</strong> medium</div>
-  <div class="count low"><strong>{{ scan|sev('LOW') }}</strong> low</div>
+  {% for level in severity_levels(scan) %}
+  <div class="count {{ level|lower }}"><strong>{{ scan|sev(level) }}</strong> {{ level|lower }}</div>
+  {% endfor %}
 </div>
   {% if report_json %}
   <h2>Full report</h2>

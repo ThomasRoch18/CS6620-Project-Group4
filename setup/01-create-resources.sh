@@ -11,7 +11,7 @@ if ! aws dynamodb describe-table --table-name "$TABLE_NAME" >/dev/null 2>&1; the
     --key-schema AttributeName=scanId,KeyType=HASH \
     --global-secondary-indexes '[
       {"IndexName":"GSI1","KeySchema":[{"AttributeName":"teamId","KeyType":"HASH"},{"AttributeName":"createdAt","KeyType":"RANGE"}],"Projection":{"ProjectionType":"ALL"}},
-      {"IndexName":"GSI2","KeySchema":[{"AttributeName":"activeStatus","KeyType":"HASH"},{"AttributeName":"updatedAt","KeyType":"RANGE"}],"Projection":{"ProjectionType":"ALL"}}]' \
+      {"IndexName":"GSI2","KeySchema":[{"AttributeName":"activeStatus","KeyType":"HASH"},{"AttributeName":"updatedAt","KeyType":"RANGE"}],"Projection":{"ProjectionType":"KEYS_ONLY"}}]' \
     --stream-specification StreamEnabled=true,StreamViewType=NEW_AND_OLD_IMAGES \
     --tags $TAGS_CLI >/dev/null
   aws dynamodb wait table-exists --table-name "$TABLE_NAME"
@@ -25,7 +25,7 @@ make_queue() {  # $1 = sast | pentest
   dlq_url=$(aws sqs create-queue --queue-name "$dlq" --attributes MessageRetentionPeriod=1209600 --query QueueUrl --output text)
   dlq_arn=$(aws sqs get-queue-attributes --queue-url "$dlq_url" --attribute-names QueueArn --query Attributes.QueueArn --output text)
   local redrive="{\\\"deadLetterTargetArn\\\":\\\"$dlq_arn\\\",\\\"maxReceiveCount\\\":\\\"3\\\"}"
-  echo "{\"VisibilityTimeout\":\"180\",\"RedrivePolicy\":\"$redrive\"}" > /tmp/q-attrs.json
+  echo "{\"VisibilityTimeout\":\"90\",\"RedrivePolicy\":\"$redrive\"}" > /tmp/q-attrs.json
   q_url=$(aws sqs create-queue --queue-name "$q" --attributes file:///tmp/q-attrs.json --query QueueUrl --output text)
   local upper; upper=$(echo "$1" | tr a-z A-Z)
   save "${upper}_QUEUE_URL" "$q_url"
@@ -35,17 +35,17 @@ echo "== SQS queues with DLQs"
 make_queue sast
 make_queue pentest
 
-echo "== S3 bucket $REPORTS_BUCKET"
-if ! aws s3api head-bucket --bucket "$REPORTS_BUCKET" 2>/dev/null; then
-  aws s3api create-bucket --bucket "$REPORTS_BUCKET" >/dev/null
+echo "== S3 bucket $BUCKET_NAME"
+if ! aws s3api head-bucket --bucket "$BUCKET_NAME" 2>/dev/null; then
+  aws s3api create-bucket --bucket "$BUCKET_NAME" >/dev/null
 fi
-aws s3api put-public-access-block --bucket "$REPORTS_BUCKET" \
+aws s3api put-public-access-block --bucket "$BUCKET_NAME" \
   --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
 # CORS lets the browser PUT zips with a presigned URL. Tighten AllowedOrigins to the dashboard URL later.
-aws s3api put-bucket-cors --bucket "$REPORTS_BUCKET" --cors-configuration \
+aws s3api put-bucket-cors --bucket "$BUCKET_NAME" --cors-configuration \
   '{"CORSRules":[{"AllowedMethods":["PUT"],"AllowedOrigins":["*"],"AllowedHeaders":["*"],"MaxAgeSeconds":3000}]}'
-aws s3api put-bucket-tagging --bucket "$REPORTS_BUCKET" --tagging \
-  "TagSet=[{Key=Project,Value=unified-security-hub},{Key=Environment,Value=${ENV_NAME}}]"
+aws s3api put-bucket-tagging --bucket "$BUCKET_NAME" --tagging \
+  "TagSet=[{Key=Project,Value=unified-security-hub},{Key=ManagedBy,Value=manual}]"
 
 echo "== SNS topics"
 save FINDINGS_TOPIC_ARN "$(aws sns create-topic --name "${P}-findings" --query TopicArn --output text)"

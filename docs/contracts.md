@@ -6,7 +6,7 @@ Shared formats every component must follow. Changing anything here needs agreeme
 
 ## 1. SQS messages
 
-### SAST queue (`ush-{env}-sast-queue`)
+### SAST queue (`ush-sast-queue`)
 
 ```json
 {
@@ -22,7 +22,7 @@ Shared formats every component must follow. Changing anything here needs agreeme
 - `mode = snippet` sends `code`, and `s3Key` is omitted.
 - `mode = zip` sends `s3Key`, and `code` is omitted.
 
-### Pentest queue (`ush-{env}-pentest-queue`)
+### Pentest queue (`ush-pentest-queue`)
 
 ```json
 {
@@ -33,21 +33,26 @@ Shared formats every component must follow. Changing anything here needs agreeme
 }
 ```
 
+### Queue settings (both queues)
+
+- `VisibilityTimeout` = 90 seconds.
+- Dead-letter queues `ush-sast-dlq` and `ush-pentest-dlq`, `maxReceiveCount` = 3.
+
 ---
 
-## 2. DynamoDB item (`ush-{env}-scans`)
+## 2. DynamoDB item (`ush-scans`)
 
 | Field | Type | Notes |
 |---|---|---|
 | `scanId` | string | Partition key (UUID) |
 | `teamId` | string | GSI1 partition key |
-| `createdAt` | string | ISO 8601, GSI1 sort key |
+| `createdAt` | string | ISO 8601 UTC with milliseconds, GSI1 sort key |
 | `type` | string | `SAST` or `PENTEST` |
 | `target` | string | Snippet preview, S3 key, or URL |
 | `status` | string | `QUEUED`, `RUNNING`, `COMPLETE` or `FAILED` |
-| `activeStatus` | string | GSI2 partition key. Set only while `QUEUED` or `RUNNING`; removed when finished |
-| `updatedAt` | string | ISO 8601, GSI2 sort key |
-| `severityCounts` | map | `{ "HIGH": 2, "MEDIUM": 3, "LOW": 1 }` |
+| `activeStatus` | string | GSI2 partition key. `QUEUED` when created, `RUNNING` when a worker starts; removed on `COMPLETE` / `FAILED` |
+| `updatedAt` | string | ISO 8601 UTC with milliseconds, GSI2 sort key |
+| `severityCounts` | map | SAST: `{ "HIGH": 2, "MEDIUM": 3, "LOW": 1 }`. PENTEST: `{ "PASS": 4, "FAIL": 1, "WARNING": 1, "HIGH": 1 }` |
 | `s3ReportKey` | string | `reports/{scanId}.json` |
 | `errorMessage` | string | Only when `FAILED` |
 | `attempts` | number | Incremented each time a worker starts the job |
@@ -55,26 +60,32 @@ Shared formats every component must follow. Changing anything here needs agreeme
 
 ### Indexes
 
-| Index | Partition key | Sort key | Used for |
-|---|---|---|---|
-| Table | `scanId` | none | Get one scan |
-| GSI1 | `teamId` | `createdAt` | A team's scans, newest first |
-| GSI2 (sparse) | `activeStatus` | `updatedAt` | Sweeper finds stuck jobs |
+| Index | Partition key | Sort key | Projection | Used for |
+|---|---|---|---|---|
+| Table | `scanId` | none | n/a | Get one scan |
+| GSI1 | `teamId` | `createdAt` | `ALL` | A team's scans, newest first |
+| GSI2 (sparse) | `activeStatus` | `updatedAt` | `KEYS_ONLY` | Sweeper finds stuck jobs (then reads the item by `scanId`) |
+
+### Timestamps
+
+All timestamps (`createdAt`, `updatedAt`, report `startedAt` / `completedAt`) are ISO 8601 in UTC with
+milliseconds and a `Z` suffix, for example `2026-11-29T19:57:01.709Z`. In Python:
+`datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")`.
 
 ### Who writes which status
 
-| Writer | Transition | Condition |
-|---|---|---|
-| Dashboard | creates `QUEUED` | item must not already exist |
-| Worker | `QUEUED` → `RUNNING` | status is `QUEUED` |
-| Worker | `RUNNING` → `COMPLETE` | status is `RUNNING` |
-| Reconciler / sweeper | `QUEUED` or `RUNNING` → `FAILED` | status is `QUEUED` or `RUNNING` |
+| Writer | Transition | Condition | `activeStatus` |
+|---|---|---|---|
+| Dashboard | creates `QUEUED` | item must not already exist | set to `QUEUED` |
+| Worker | `QUEUED` → `RUNNING` | status is `QUEUED` | set to `RUNNING` |
+| Worker | `RUNNING` → `COMPLETE` | status is `RUNNING` | removed |
+| Reconciler / sweeper | `QUEUED` or `RUNNING` → `FAILED` | status is `QUEUED` or `RUNNING` | removed |
 
 All writes are conditional, so retries and races never overwrite a finished job.
 
 ---
 
-## 3. S3 paths (`ush-{env}-reports-{accountId}`)
+## 3. S3 paths (`ush-reports-{accountId}`)
 
 | Path | Written by | Contents |
 |---|---|---|
@@ -90,15 +101,17 @@ All writes are conditional, so retries and races never overwrite a finished job.
   "scanId": "uuid",
   "type": "SAST | PENTEST",
   "target": "...",
-  "startedAt": "2026-11-16T15:00:00Z",
-  "completedAt": "2026-11-16T15:00:04Z",
+  "startedAt": "2026-11-16T15:00:00.000Z",
+  "completedAt": "2026-11-16T15:00:04.512Z",
   "summary": { "HIGH": 2, "MEDIUM": 3, "LOW": 1 },
   "results": {}
 }
 ```
 
 - `results` is the raw output of `scanner.js` (SAST) or `tester.js` (pentest), unchanged.
-- `summary` uses the same counts as `severityCounts` in DynamoDB.
+- `summary` uses the same counts as `severityCounts` in DynamoDB: SAST `HIGH` / `MEDIUM` / `LOW`,
+  PENTEST `PASS` / `FAIL` / `WARNING` / `HIGH`.
+- The notifier emails the findings topic on the transition into `COMPLETE` when `HIGH` > 0 (either type).
 
 ---
 
@@ -111,13 +124,12 @@ All writes are conditional, so retries and races never overwrite a finished job.
 
 ## 6. Naming and tags
 
-- **Resource names:** `ush-{env}-{resource}`, for example `ush-dev-scans` or `ush-dev-sast-queue`.
-- **Environments:** `dev` (personal accounts) and `prod` (main demo account).
-- **Tags on every resource**, set with the Terraform `default_tags`:
+- **Resource names:** `ush-{resource}`, with no environment in the name: `ush-scans`, `ush-sast-queue`,
+  `ush-pentest-queue`, `ush-sast-dlq`, `ush-pentest-dlq`, `ush-reports-{accountId}`, `ush-findings`,
+  `ush-ops`, `ush-notifier`, `ush-dashboard` (EC2 `Name` tag), `ush-dashboard-sg`.
+- **Tags on every resource:**
   - `Project = unified-security-hub`
-  - `Environment = dev | prod`
-  - `Owner = <person>`
-  - `ManagedBy = terraform`
+  - `ManagedBy = manual` (setup scripts) or `terraform`
 
 ---
 
@@ -126,7 +138,7 @@ All writes are conditional, so retries and races never overwrite a finished job.
 | Variable | Used by |
 |---|---|
 | `TABLE_NAME` | All |
-| `REPORTS_BUCKET` | Dashboard, workers |
+| `BUCKET_NAME` | Dashboard, workers |
 | `SAST_QUEUE_URL` | Dashboard |
 | `PENTEST_QUEUE_URL` | Dashboard |
 | `ECS_CLUSTER`, `TASK_DEFINITION`, `SUBNET_IDS`, `SECURITY_GROUP_ID` | Dispatcher |

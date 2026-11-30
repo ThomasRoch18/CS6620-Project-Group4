@@ -17,7 +17,10 @@ Not mine: workers, dispatcher, reconciler, sweeper (Person 2); Terraform / VPC /
 - Every status change is a conditional write (see contracts.md, "Who writes which status").
 - No hardcoded names, ARNs or credentials. Everything comes from environment variables.
 - AWS Learner Lab: we cannot create IAM roles. Use LabRole (Lambda) and LabInstanceProfile (EC2).
-- Region us-east-1. Resource names `ush-{env}-{resource}`.
+- Region us-east-1. Resource names `ush-{resource}` (no env), e.g. `ush-scans`, `ush-sast-queue`,
+  `ush-reports-{accountId}`. Tags: `Project=unified-security-hub`, `ManagedBy=manual`.
+- Timestamps are ISO 8601 UTC with milliseconds (`2026-11-29T19:57:01.709Z`).
+- `severityCounts` keys depend on type: SAST `HIGH/MEDIUM/LOW`, PENTEST `PASS/FAIL/WARNING/HIGH`.
 - Keep the dashboard's `/health` free of AWS calls (it is the ALB health check).
 
 ## Layout
@@ -27,7 +30,7 @@ Not mine: workers, dispatcher, reconciler, sweeper (Person 2); Terraform / VPC /
 
 ## Run locally
     cd dashboard && pip install -r requirements.txt
-    source ../setup/.state && export TABLE_NAME=ush-dev-scans REPORTS_BUCKET=...   # or copy .env.example
+    source ../setup/.state && export TABLE_NAME=ush-scans BUCKET_NAME=...   # or copy .env.example
     python app.py   # http://localhost:5000
 
 ## Good next tasks for Claude Code

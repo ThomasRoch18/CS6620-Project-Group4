@@ -14,7 +14,7 @@ if aws lambda get-function --function-name "$FN" >/dev/null 2>&1; then
 else
   aws lambda create-function --function-name "$FN" --runtime python3.12 --handler handler.handler \
     --role "$LAB_ROLE_ARN" --zip-file fileb:///tmp/notifier.zip --timeout 30 \
-    --environment "$ENV_VARS" --tags Project=unified-security-hub,Environment="$ENV_NAME" >/dev/null
+    --environment "$ENV_VARS" --tags Project=unified-security-hub,ManagedBy=manual >/dev/null
   aws lambda wait function-active --function-name "$FN"
 fi
 

@@ -5,7 +5,7 @@ set -euo pipefail
 source "$(dirname "$0")/config.sh"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 (cd "$ROOT/dashboard" && rm -f /tmp/dashboard.zip && zip -qr /tmp/dashboard.zip . -x '.env*' '__pycache__/*')
-aws s3 cp /tmp/dashboard.zip "s3://$REPORTS_BUCKET/deploy/dashboard.zip" >/dev/null
+aws s3 cp /tmp/dashboard.zip "s3://$BUCKET_NAME/deploy/dashboard.zip" >/dev/null
 
 VPC_ID=$(aws ec2 describe-vpcs --filters Name=isDefault,Values=true --query 'Vpcs[0].VpcId' --output text)
 SG_ID=$(aws ec2 describe-security-groups --filters Name=group-name,Values="${P}-dashboard-sg" Name=vpc-id,Values="$VPC_ID" --query 'SecurityGroups[0].GroupId' --output text)
@@ -20,12 +20,12 @@ cat > /tmp/user-data.sh << UD
 set -eux
 dnf install -y python3-pip unzip
 mkdir -p /opt/dashboard && cd /opt/dashboard
-aws s3 cp s3://$REPORTS_BUCKET/deploy/dashboard.zip . && unzip -o dashboard.zip
+aws s3 cp s3://$BUCKET_NAME/deploy/dashboard.zip . && unzip -o dashboard.zip
 pip3 install -r requirements.txt
 cat > /etc/ush-dashboard.env << ENV
 AWS_REGION=$AWS_REGION
 TABLE_NAME=$TABLE_NAME
-REPORTS_BUCKET=$REPORTS_BUCKET
+BUCKET_NAME=$BUCKET_NAME
 SAST_QUEUE_URL=$SAST_QUEUE_URL
 PENTEST_QUEUE_URL=$PENTEST_QUEUE_URL
 ENV
@@ -48,7 +48,7 @@ UD
 IID=$(aws ec2 run-instances --image-id "$AMI" --instance-type t3.micro \
   --iam-instance-profile Name=LabInstanceProfile --security-group-ids "$SG_ID" \
   --user-data file:///tmp/user-data.sh \
-  --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=${P}-dashboard},{Key=Project,Value=unified-security-hub},{Key=Environment,Value=${ENV_NAME}}]" \
+  --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=${P}-dashboard},{Key=Project,Value=unified-security-hub},{Key=ManagedBy,Value=manual}]" \
   --query 'Instances[0].InstanceId' --output text)
 aws ec2 wait instance-running --instance-ids "$IID"
 IP=$(aws ec2 describe-instances --instance-ids "$IID" --query 'Reservations[0].Instances[0].PublicIpAddress' --output text)

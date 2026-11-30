@@ -96,12 +96,14 @@ resource "aws_lambda_function" "sast" {
   timeout     = 120
   memory_size = 1024
 
+
   environment {
     variables = {
-      JOBS_TABLE       = aws_dynamodb_table.jobs.name
-      ARTIFACTS_BUCKET = aws_s3_bucket.artifacts.id
+      TABLE_NAME  = aws_dynamodb_table.jobs.name
+      BUCKET_NAME = aws_s3_bucket.artifacts.id
     }
   }
+
 
   tags = {
     Name = "${var.project_name}-sast-worker"

@@ -61,7 +61,7 @@ resource "aws_ecs_cluster" "pentest" {
 # ---------------------------------------
 
 resource "aws_ecs_task_definition" "pentest" {
-  family                   = "${var.project_name}-pentest"
+  family                   = "${var.project_name}-pentest-worker"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
 

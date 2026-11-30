@@ -11,10 +11,13 @@ resource "aws_cloudwatch_event_rule" "ecs_task_stopped" {
     source        = ["aws.ecs"]
     "detail-type" = ["ECS Task State Change"]
 
+
     detail = {
       clusterArn = [aws_ecs_cluster.pentest.arn]
       lastStatus = ["STOPPED"]
+      group      = ["family:${aws_ecs_task_definition.pentest.family}"]
     }
+
   })
 }
 

@@ -26,6 +26,8 @@ override.tf.json
 *.tfvars
 # Generated Lambda placeholder packages
 terraform/*-placeholder.zip
+# Generated Lambda deployment packages
+/lambda-packages/
 
 # AWS credentials and secrets
 .aws/

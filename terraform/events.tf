@@ -62,3 +62,26 @@ resource "aws_lambda_permission" "scheduled_sweeper" {
   source_arn = aws_cloudwatch_event_rule.reconcile_schedule.arn
 }
 
+# ---------------------------------------
+# SAST DLQ -> Reconciler
+# ---------------------------------------
+
+resource "aws_lambda_event_source_mapping" "sast_dlq" {
+  event_source_arn = aws_sqs_queue.sast_dlq.arn
+  function_name    = aws_lambda_function.reconciler.arn
+
+  batch_size = 1
+  enabled    = false
+}
+
+# ---------------------------------------
+# PenTest DLQ -> Reconciler
+# ---------------------------------------
+
+resource "aws_lambda_event_source_mapping" "pentest_dlq" {
+  event_source_arn = aws_sqs_queue.pentest_dlq.arn
+  function_name    = aws_lambda_function.reconciler.arn
+
+  batch_size = 1
+  enabled    = false
+}

@@ -89,7 +89,7 @@ resource "aws_ecs_task_definition" "pentest" {
         },
         {
           name  = "BUCKET_NAME"
-          value = aws_s3_bucket.artifacts.id
+          value = local.resource_names.artifacts_bucket
         }
       ]
 
@@ -122,3 +122,4 @@ resource "aws_ecr_repository" "test_target" {
     encryption_type = "AES256"
   }
 }
+

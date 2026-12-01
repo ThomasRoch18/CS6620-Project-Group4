@@ -4,7 +4,7 @@
 # The browser PUTs project zips straight to S3 with a presigned URL from the dashboard.
 
 resource "aws_s3_bucket_cors_configuration" "artifacts" {
-  bucket = aws_s3_bucket.artifacts.id
+  bucket = local.resource_names.artifacts_bucket
 
   cors_rule {
     allowed_methods = ["PUT"]
@@ -13,3 +13,4 @@ resource "aws_s3_bucket_cors_configuration" "artifacts" {
     max_age_seconds = 3000
   }
 }
+

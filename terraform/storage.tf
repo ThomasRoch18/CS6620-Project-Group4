@@ -2,17 +2,14 @@
 # S3 Artifact Storage
 # ---------------------------------------
 
-resource "aws_s3_bucket" "artifacts" {
-  bucket = local.resource_names.artifacts_bucket
-
-  tags = {
-    Name = "${var.project_name}-artifacts"
-  }
-}
+# The reports bucket was created during the initial deployment.
+# AWS Academy blocks the Object Lock configuration read required
+# by the aws_s3_bucket resource.
+# Keep the existing bucket and manage its settings separately.
 
 # Enable bucket versioning
 resource "aws_s3_bucket_versioning" "artifacts" {
-  bucket = aws_s3_bucket.artifacts.id
+  bucket = local.resource_names.artifacts_bucket
 
   versioning_configuration {
     status = "Enabled"
@@ -21,7 +18,7 @@ resource "aws_s3_bucket_versioning" "artifacts" {
 
 # Enable S3-managed encryption
 resource "aws_s3_bucket_server_side_encryption_configuration" "artifacts" {
-  bucket = aws_s3_bucket.artifacts.id
+  bucket = local.resource_names.artifacts_bucket
 
   rule {
     apply_server_side_encryption_by_default {
@@ -32,7 +29,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "artifacts" {
 
 # Prevent public access
 resource "aws_s3_bucket_public_access_block" "artifacts" {
-  bucket = aws_s3_bucket.artifacts.id
+  bucket = local.resource_names.artifacts_bucket
 
   block_public_acls       = true
   block_public_policy     = true

@@ -177,7 +177,7 @@ resource "aws_lambda_function" "reconciler" {
   environment {
     variables = {
       TABLE_NAME     = aws_dynamodb_table.jobs.name
-      BUCKET_NAME    = aws_s3_bucket.artifacts.id
+      BUCKET_NAME    = local.resource_names.artifacts_bucket
       CONTAINER_NAME = "pentest-worker"
     }
   }
@@ -209,7 +209,7 @@ resource "aws_lambda_function" "sast" {
   environment {
     variables = {
       TABLE_NAME  = aws_dynamodb_table.jobs.name
-      BUCKET_NAME = aws_s3_bucket.artifacts.id
+      BUCKET_NAME = local.resource_names.artifacts_bucket
     }
   }
 
@@ -280,3 +280,4 @@ resource "aws_lambda_event_source_mapping" "notifier" {
     }
   }
 }
+

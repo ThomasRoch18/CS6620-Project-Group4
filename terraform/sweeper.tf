@@ -30,7 +30,7 @@ resource "aws_lambda_function" "sweeper" {
       TABLE_NAME  = aws_dynamodb_table.jobs.name
       INDEX_NAME  = "GSI2"
       MAX_MINUTES = "10"
-      BUCKET_NAME = aws_s3_bucket.artifacts.id
+      BUCKET_NAME = local.resource_names.artifacts_bucket
     }
   }
 
@@ -38,3 +38,4 @@ resource "aws_lambda_function" "sweeper" {
     Name = local.resource_names.sweeper_lambda
   }
 }
+

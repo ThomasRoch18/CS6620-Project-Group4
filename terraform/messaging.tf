@@ -80,3 +80,16 @@ resource "aws_sns_topic" "ops" {
   name = local.resource_names.ops_sns
 }
 
+# Email subscriptions. Each address must confirm the AWS email before alerts arrive.
+resource "aws_sns_topic_subscription" "findings_email" {
+  topic_arn = aws_sns_topic.findings.arn
+  protocol  = "email"
+  endpoint  = var.alert_email
+}
+
+resource "aws_sns_topic_subscription" "ops_email" {
+  topic_arn = aws_sns_topic.ops.arn
+  protocol  = "email"
+  endpoint  = var.alert_email
+}
+

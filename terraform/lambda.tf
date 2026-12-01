@@ -3,7 +3,8 @@
 # ---------------------------------------
 
 locals {
-  python_lambda_names = toset(["notifier"])
+  # The notifier now has its own function below (real code from lambdas/notifier).
+  python_lambda_names = toset([])
 }
 
 data "archive_file" "lambda_placeholder" {
@@ -75,6 +76,40 @@ resource "aws_lambda_function" "python" {
   }
 }
 
+# ---------------------------------------
+# Notifier Lambda (DynamoDB stream -> SNS findings email)
+# ---------------------------------------
+
+data "archive_file" "notifier" {
+  type        = "zip"
+  source_file = "${path.module}/../lambdas/notifier/handler.py"
+  output_path = "${path.module}/notifier.zip"
+}
+
+resource "aws_lambda_function" "notifier" {
+  function_name = local.resource_names.notifier_lambda
+
+  role    = local.lab_role_arn
+  runtime = "python3.12"
+  handler = "handler.handler"
+
+  filename         = data.archive_file.notifier.output_path
+  source_code_hash = data.archive_file.notifier.output_base64sha256
+
+  timeout     = 30
+  memory_size = 128
+
+  environment {
+    variables = {
+      FINDINGS_TOPIC_ARN = aws_sns_topic.findings.arn
+      DASHBOARD_URL      = "http://${aws_lb.dashboard.dns_name}"
+    }
+  }
+
+  tags = {
+    Name = local.resource_names.notifier_lambda
+  }
+}
 
 # ---------------------------------------
 # Dispatcher Lambda
@@ -222,13 +257,26 @@ resource "aws_lambda_event_source_mapping" "pentest" {
 
 resource "aws_lambda_event_source_mapping" "notifier" {
   event_source_arn = aws_dynamodb_table.jobs.stream_arn
-  function_name    = aws_lambda_function.python["notifier"].arn
+  function_name    = aws_lambda_function.notifier.arn
 
   starting_position = "LATEST"
   batch_size        = 10
-  enabled           = false
+  enabled           = true
 
-  function_response_types = [
-    "ReportBatchItemFailures"
-  ]
+  # Bounded retries; split a failing batch to isolate the bad record.
+  maximum_retry_attempts         = 3
+  bisect_batch_on_function_error = true
+
+  # Only invoke for records whose new status is COMPLETE.
+  filter_criteria {
+    filter {
+      pattern = jsonencode({
+        dynamodb = {
+          NewImage = {
+            status = { S = ["COMPLETE"] }
+          }
+        }
+      })
+    }
+  }
 }

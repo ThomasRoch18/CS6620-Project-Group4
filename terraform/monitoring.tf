@@ -58,13 +58,14 @@ resource "aws_cloudwatch_metric_alarm" "lambda_errors" {
       sast       = aws_lambda_function.sast.function_name
       dispatcher = aws_lambda_function.dispatcher.function_name
       reconciler = aws_lambda_function.reconciler.function_name
-      notifier   = aws_lambda_function.python["notifier"].function_name
+      notifier   = aws_lambda_function.notifier.function_name
     }[each.key]
   }
 
   treat_missing_data = "notBreaching"
 
   alarm_actions = [aws_sns_topic.ops.arn]
+  ok_actions    = [aws_sns_topic.ops.arn]
 }
 
 # ---------------------------------------
@@ -90,7 +91,7 @@ resource "aws_cloudwatch_metric_alarm" "dlq_messages" {
   namespace   = "AWS/SQS"
   metric_name = "ApproximateNumberOfMessagesVisible"
   statistic   = "Maximum"
-  period      = 300
+  period      = 60
 
   dimensions = {
     QueueName = "${var.project_name}-${each.key}-dlq"
@@ -99,5 +100,6 @@ resource "aws_cloudwatch_metric_alarm" "dlq_messages" {
   treat_missing_data = "notBreaching"
 
   alarm_actions = [aws_sns_topic.ops.arn]
+  ok_actions    = [aws_sns_topic.ops.arn]
 }
 

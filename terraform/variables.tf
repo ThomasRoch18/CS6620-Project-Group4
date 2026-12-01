@@ -53,3 +53,24 @@ variable "resource_name_overrides" {
 
   default = {}
 }
+
+# ---------------------------------------
+# Dashboard and Alerting
+# ---------------------------------------
+
+variable "dashboard_repo_url" {
+  description = "Git repository cloned by the dashboard instances"
+  type        = string
+  default     = "https://github.com/ThomasRoch18/CS6620-Project-Group4.git"
+}
+
+variable "dashboard_repo_branch" {
+  description = "Git branch the dashboard instances deploy"
+  type        = string
+  default     = "main"
+}
+
+variable "alert_email" {
+  description = "Email address subscribed to the findings and ops SNS topics (no default: pass it at apply)"
+  type        = string
+}

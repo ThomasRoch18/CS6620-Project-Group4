@@ -1,4 +1,6 @@
 # Shared settings for all setup scripts. Edit ALERT_EMAIL before running.
+# OWN-ACCOUNT TESTING ONLY. Do not run these scripts in the shared Terraform account:
+# they create the same ush-* names as terraform/ and would clash with it.
 export AWS_REGION="${AWS_REGION:-us-east-1}"
 export ALERT_EMAIL="${ALERT_EMAIL:-you@northeastern.edu}"
 export ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"

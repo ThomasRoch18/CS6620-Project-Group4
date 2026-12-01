@@ -1,5 +1,9 @@
 # Person 3 starter kit: dashboard + alerting
 
+> **Own-account testing only.** Do not run these scripts in the shared Terraform account: they create the
+> same `ush-*` names as `terraform/` (table, queues, bucket, topics, `ush-notifier`, `ush-notifier-errors`)
+> and would clash with it. In the shared account, everything comes from Terraform.
+
 Copy these folders into the team repo (`dashboard/`, `lambdas/notifier/`, `setup/`, `scripts/`, `docs/`).
 
 ## Before you start

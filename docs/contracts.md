@@ -33,9 +33,11 @@ Shared formats every component must follow. Changing anything here needs agreeme
 }
 ```
 
-### Queue settings (both queues)
+### Queue settings
 
-- `VisibilityTimeout` = 90 seconds.
+- `ush-sast-queue`: `VisibilityTimeout` = 720 seconds (6x the SAST Lambda's 120-second timeout, as AWS
+  recommends for Lambda SQS triggers).
+- `ush-pentest-queue`: `VisibilityTimeout` = 90 seconds (the dispatcher only starts the Fargate task).
 - Dead-letter queues `ush-sast-dlq` and `ush-pentest-dlq`, `maxReceiveCount` = 3.
 
 ---
@@ -56,7 +58,7 @@ Shared formats every component must follow. Changing anything here needs agreeme
 | `s3ReportKey` | string | `reports/{scanId}.json` |
 | `errorMessage` | string | Only when `FAILED` |
 | `attempts` | number | Incremented each time a worker starts the job |
-| `ttl` | number | Epoch seconds for auto-expiry |
+| `ttl` | number | Epoch seconds for auto-expiry (DynamoDB TTL is enabled on this attribute) |
 
 ### Indexes
 
@@ -68,9 +70,10 @@ Shared formats every component must follow. Changing anything here needs agreeme
 
 ### Timestamps
 
-All timestamps (`createdAt`, `updatedAt`, report `startedAt` / `completedAt`) are ISO 8601 in UTC with
+All timestamps (`createdAt`, `updatedAt`, report `scannedAt`) are ISO 8601 in UTC with
 milliseconds and a `Z` suffix, for example `2026-11-29T19:57:01.709Z`. In Python:
-`datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")`.
+`datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")`; in Node,
+`new Date().toISOString()`.
 
 ### Who writes which status
 
@@ -96,21 +99,22 @@ All writes are conditional, so retries and races never overwrite a finished job.
 
 ## 4. Report JSON (both scan types)
 
+Written by `saveReport()` in `workers/shared/jobs.js`:
+
 ```json
 {
   "scanId": "uuid",
   "type": "SAST | PENTEST",
-  "target": "...",
-  "startedAt": "2026-11-16T15:00:00.000Z",
-  "completedAt": "2026-11-16T15:00:04.512Z",
-  "summary": { "HIGH": 2, "MEDIUM": 3, "LOW": 1 },
-  "results": {}
+  "scannedAt": "2026-11-16T15:00:04.512Z",
+  "result": []
 }
 ```
 
-- `results` is the raw output of `scanner.js` (SAST) or `tester.js` (pentest), unchanged.
-- `summary` uses the same counts as `severityCounts` in DynamoDB: SAST `HIGH` / `MEDIUM` / `LOW`,
-  PENTEST `PASS` / `FAIL` / `WARNING` / `HIGH`.
+- `result` is the raw output of `scanner.js` (SAST: list of findings) or `tester.js` (pentest: list of
+  test results), unchanged.
+- The report has no summary. The dashboard and the notifier take counts from `severityCounts` in
+  DynamoDB: SAST `HIGH` / `MEDIUM` / `LOW`, PENTEST `PASS` / `FAIL` / `WARNING` / `HIGH`
+  (HIGH = failed tests with high severity).
 - The notifier emails the findings topic on the transition into `COMPLETE` when `HIGH` > 0 (either type).
 
 ---
@@ -127,9 +131,11 @@ All writes are conditional, so retries and races never overwrite a finished job.
 - **Resource names:** `ush-{resource}`, with no environment in the name: `ush-scans`, `ush-sast-queue`,
   `ush-pentest-queue`, `ush-sast-dlq`, `ush-pentest-dlq`, `ush-reports-{accountId}`, `ush-findings`,
   `ush-ops`, `ush-notifier`, `ush-dashboard` (EC2 `Name` tag), `ush-dashboard-sg`.
-- **Tags on every resource:**
-  - `Project = unified-security-hub`
-  - `ManagedBy = manual` (setup scripts) or `terraform`
+- **Tags on every resource** (Terraform `default_tags` in `terraform/providers.tf`):
+  - `Project = ush`
+  - `Environment = dev`
+  - `ManagedBy = Terraform`
+- The `setup/` scripts are for own-account testing only and tag `ManagedBy = manual`.
 
 ---
 
@@ -141,7 +147,8 @@ All writes are conditional, so retries and races never overwrite a finished job.
 | `BUCKET_NAME` | Dashboard, workers |
 | `SAST_QUEUE_URL` | Dashboard |
 | `PENTEST_QUEUE_URL` | Dashboard |
-| `ECS_CLUSTER`, `TASK_DEFINITION`, `SUBNET_IDS`, `SECURITY_GROUP_ID` | Dispatcher |
+| `CLUSTER`, `TASK_DEFINITION`, `SUBNETS`, `SECURITY_GROUPS`, `ASSIGN_PUBLIC_IP`, `ALLOWED_TARGETS`, `CONTAINER_NAME` | Dispatcher |
 | `FINDINGS_TOPIC_ARN` | Notifier |
+| `DASHBOARD_URL` | Notifier (link in alert emails; `http://<ALB DNS>`) |
 
 No hardcoded names or ARNs in code.

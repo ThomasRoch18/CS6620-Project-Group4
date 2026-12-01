@@ -84,34 +84,16 @@ resource "aws_launch_template" "dashboard" {
     http_tokens   = "required"
   }
 
-  # Temporary dashboard placeholder.
-  # Replace with the real Flask deployment later.
-  user_data = base64encode(<<-EOF
-    #!/bin/bash
-    dnf install -y python3
-
-    mkdir -p /opt/dashboard
-
-    echo "<h1>CS6620 Security Scanning Dashboard</h1><p>Infrastructure test instance</p>" > /opt/dashboard/index.html
-
-    cat > /etc/systemd/system/dashboard-placeholder.service <<'SERVICE'
-    [Unit]
-    Description=Temporary Dashboard HTTP Server
-    After=network.target
-
-    [Service]
-    WorkingDirectory=/opt/dashboard
-    ExecStart=/usr/bin/python3 -m http.server 5000 --bind 0.0.0.0
-    Restart=always
-
-    [Install]
-    WantedBy=multi-user.target
-    SERVICE
-
-    systemctl daemon-reload
-    systemctl enable --now dashboard-placeholder
-  EOF
-  )
+  # Real Flask dashboard: clone the repo, install, run gunicorn on port 5000.
+  user_data = base64encode(templatefile("${path.module}/templates/dashboard_user_data.sh.tpl", {
+    repo_url          = var.dashboard_repo_url
+    repo_branch       = var.dashboard_repo_branch
+    aws_region        = var.aws_region
+    table_name        = aws_dynamodb_table.jobs.name
+    bucket_name       = aws_s3_bucket.artifacts.id
+    sast_queue_url    = aws_sqs_queue.sast.url
+    pentest_queue_url = aws_sqs_queue.pentest.url
+  }))
 
   tag_specifications {
     resource_type = "instance"
@@ -149,7 +131,16 @@ resource "aws_autoscaling_group" "dashboard" {
 
   launch_template {
     id      = aws_launch_template.dashboard.id
-    version = "$Latest"
+    version = aws_launch_template.dashboard.latest_version
+  }
+
+  # Roll instances when a new launch template version is created.
+  instance_refresh {
+    strategy = "Rolling"
+
+    preferences {
+      min_healthy_percentage = 50
+    }
   }
 
   tag {

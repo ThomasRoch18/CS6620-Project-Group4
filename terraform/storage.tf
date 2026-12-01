@@ -92,6 +92,11 @@ resource "aws_dynamodb_table" "jobs" {
   stream_enabled   = true
   stream_view_type = "NEW_AND_OLD_IMAGES"
 
+  ttl {
+    attribute_name = "ttl"
+    enabled        = true
+  }
+
   tags = {
     Name = local.resource_names.jobs_table
   }

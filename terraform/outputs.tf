@@ -75,6 +75,23 @@ output "dashboard_asg_name" {
   value       = aws_autoscaling_group.dashboard.name
 }
 
+output "dashboard_url" {
+  description = "Dashboard URL through the ALB"
+  value       = "http://${aws_lb.dashboard.dns_name}"
+}
+
+# Storage Outputs
+
+output "jobs_table_name" {
+  description = "DynamoDB jobs table name (TABLE_NAME)"
+  value       = aws_dynamodb_table.jobs.name
+}
+
+output "artifacts_bucket_name" {
+  description = "S3 artifacts bucket name (BUCKET_NAME)"
+  value       = aws_s3_bucket.artifacts.id
+}
+
 
 # ---------------------------------------
 # Existing AWS Academy IAM References
@@ -122,7 +139,7 @@ output "worker_lambda_arns" {
 }
 
 output "notifier_lambda_arn" {
-  value = aws_lambda_function.python["notifier"].arn
+  value = aws_lambda_function.notifier.arn
 }
 
 # ---------------------------------------

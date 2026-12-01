@@ -71,7 +71,7 @@ resource "aws_lambda_event_source_mapping" "sast_dlq" {
   function_name    = aws_lambda_function.reconciler.arn
 
   batch_size = 1
-  enabled    = false
+  enabled    = true
 }
 
 # ---------------------------------------
@@ -83,5 +83,5 @@ resource "aws_lambda_event_source_mapping" "pentest_dlq" {
   function_name    = aws_lambda_function.reconciler.arn
 
   batch_size = 1
-  enabled    = false
+  enabled    = true
 }

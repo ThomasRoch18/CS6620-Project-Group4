@@ -88,3 +88,30 @@ resource "aws_vpc_security_group_egress_rule" "pentest_outbound" {
   cidr_ipv4   = "0.0.0.0/0"
   ip_protocol = "-1"
 }
+
+# ---------------------------------------
+# Private Test Target Security Group
+# ---------------------------------------
+
+resource "aws_security_group" "test_target" {
+  name        = "${var.project_name}-test-target-sg"
+  description = "Private test target accessible from PenTest workers only"
+  vpc_id      = aws_vpc.main.id
+
+  tags = {
+    Name = "${var.project_name}-test-target-sg"
+  }
+}
+
+# Allow only PenTest worker tasks to reach port 4000
+resource "aws_vpc_security_group_ingress_rule" "test_target_from_pentest" {
+  security_group_id = aws_security_group.test_target.id
+
+  referenced_security_group_id = aws_security_group.pentest.id
+
+  from_port   = 4000
+  to_port     = 4000
+  ip_protocol = "tcp"
+
+  description = "Allow PenTest workers to access the private test target"
+}

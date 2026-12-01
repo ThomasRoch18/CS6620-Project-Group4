@@ -1,7 +1,15 @@
-
 name: Build and Push Workers to ECR
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "workers/**"
+      - "sast/backend/**"
+      - "pentest/backend/**"
+      - ".github/workflows/ecr-push.yml"
+
   workflow_dispatch:
 
 permissions:
@@ -61,6 +69,8 @@ jobs:
           DOCKERFILE: ${{ matrix.dockerfile }}
         run: |
           docker build \
+            --platform linux/amd64 \
+            --provenance=false \
             -f "$DOCKERFILE" \
             -t "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" \
             -t "$ECR_REGISTRY/$ECR_REPOSITORY:latest" \

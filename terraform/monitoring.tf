@@ -54,7 +54,12 @@ resource "aws_cloudwatch_metric_alarm" "lambda_errors" {
   period      = 300
 
   dimensions = {
-    FunctionName = each.key == "sast" ? aws_lambda_function.sast.function_name : aws_lambda_function.python[each.key].function_name
+    FunctionName = {
+      sast       = aws_lambda_function.sast.function_name
+      dispatcher = aws_lambda_function.dispatcher.function_name
+      reconciler = aws_lambda_function.reconciler.function_name
+      notifier   = aws_lambda_function.python["notifier"].function_name
+    }[each.key]
   }
 
   treat_missing_data = "notBreaching"

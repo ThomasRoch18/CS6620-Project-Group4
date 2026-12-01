@@ -24,13 +24,13 @@ resource "aws_cloudwatch_event_rule" "ecs_task_stopped" {
 resource "aws_cloudwatch_event_target" "ecs_task_stopped" {
   rule      = aws_cloudwatch_event_rule.ecs_task_stopped.name
   target_id = "pentest-reconciler"
-  arn       = aws_lambda_function.python["reconciler"].arn
+  arn       = aws_lambda_function.reconciler.arn
 }
 
 resource "aws_lambda_permission" "ecs_eventbridge" {
   statement_id  = "AllowEventBridgeEcsTasks"
   action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.python["reconciler"].function_name
+  function_name = aws_lambda_function.reconciler.function_name
 
   principal  = "events.amazonaws.com"
   source_arn = aws_cloudwatch_event_rule.ecs_task_stopped.arn
@@ -62,3 +62,26 @@ resource "aws_lambda_permission" "scheduled_sweeper" {
   source_arn = aws_cloudwatch_event_rule.reconcile_schedule.arn
 }
 
+# ---------------------------------------
+# SAST DLQ -> Reconciler
+# ---------------------------------------
+
+resource "aws_lambda_event_source_mapping" "sast_dlq" {
+  event_source_arn = aws_sqs_queue.sast_dlq.arn
+  function_name    = aws_lambda_function.reconciler.arn
+
+  batch_size = 1
+  enabled    = false
+}
+
+# ---------------------------------------
+# PenTest DLQ -> Reconciler
+# ---------------------------------------
+
+resource "aws_lambda_event_source_mapping" "pentest_dlq" {
+  event_source_arn = aws_sqs_queue.pentest_dlq.arn
+  function_name    = aws_lambda_function.reconciler.arn
+
+  batch_size = 1
+  enabled    = false
+}

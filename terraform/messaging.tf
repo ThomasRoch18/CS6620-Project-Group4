@@ -18,7 +18,7 @@ resource "aws_sqs_queue" "sast_dlq" {
 resource "aws_sqs_queue" "sast" {
   name = "${var.project_name}-sast-queue"
 
-  visibility_timeout_seconds = 90
+  visibility_timeout_seconds = 720
   message_retention_seconds  = 345600 # 4 days
   receive_wait_time_seconds  = 20
   sqs_managed_sse_enabled    = true

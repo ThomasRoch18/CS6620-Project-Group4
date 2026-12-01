@@ -111,11 +111,18 @@ output "sast_lambda_arn" {
   value = aws_lambda_function.sast.arn
 }
 
-output "python_lambda_arns" {
+output "worker_lambda_arns" {
+  description = "ARNs of the Node.js worker management Lambdas"
+
   value = {
-    for name, fn in aws_lambda_function.python :
-    name => fn.arn
+    dispatcher = aws_lambda_function.dispatcher.arn
+    reconciler = aws_lambda_function.reconciler.arn
+    sweeper    = aws_lambda_function.sweeper.arn
   }
+}
+
+output "notifier_lambda_arn" {
+  value = aws_lambda_function.python["notifier"].arn
 }
 
 # ---------------------------------------

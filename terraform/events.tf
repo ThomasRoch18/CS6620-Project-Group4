@@ -5,7 +5,7 @@
 resource "aws_cloudwatch_event_rule" "ecs_task_stopped" {
   name        = "${var.project_name}-ecs-task-stopped"
   description = "Detect stopped PenTest ECS tasks"
-  state       = "DISABLED"
+  state       = "ENABLED"
 
   event_pattern = jsonencode({
     source        = ["aws.ecs"]
@@ -44,7 +44,7 @@ resource "aws_cloudwatch_event_rule" "reconcile_schedule" {
   name                = "${var.project_name}-reconcile-schedule"
   description         = "Check for stale scanning jobs every five minutes"
   schedule_expression = "rate(5 minutes)"
-  state               = "DISABLED"
+  state               = "ENABLED"
 }
 
 resource "aws_cloudwatch_event_target" "reconcile_schedule" {

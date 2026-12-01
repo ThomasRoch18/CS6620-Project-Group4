@@ -70,7 +70,7 @@ variable "dashboard_repo_branch" {
   default     = "main"
 }
 
-variable "alert_email" {
-  description = "Email address subscribed to the findings and ops SNS topics (no default: pass it at apply)"
-  type        = string
+variable "alert_emails" {
+  description = "Email addresses subscribed to the findings and ops SNS topics"
+  type        = list(string)
 }

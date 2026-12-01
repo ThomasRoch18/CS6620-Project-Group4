@@ -80,16 +80,21 @@ resource "aws_sns_topic" "ops" {
   name = local.resource_names.ops_sns
 }
 
-# Email subscriptions. Each address must confirm the AWS email before alerts arrive.
+# Email subscriptions, one per address in var.alert_emails.
+# Each address must confirm the AWS email before alerts arrive.
 resource "aws_sns_topic_subscription" "findings_email" {
+  for_each = toset(var.alert_emails)
+
   topic_arn = aws_sns_topic.findings.arn
   protocol  = "email"
-  endpoint  = var.alert_email
+  endpoint  = each.value
 }
 
 resource "aws_sns_topic_subscription" "ops_email" {
+  for_each = toset(var.alert_emails)
+
   topic_arn = aws_sns_topic.ops.arn
   protocol  = "email"
-  endpoint  = var.alert_email
+  endpoint  = each.value
 }
 

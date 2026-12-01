@@ -89,7 +89,7 @@ output "jobs_table_name" {
 
 output "artifacts_bucket_name" {
   description = "S3 artifacts bucket name (BUCKET_NAME)"
-  value       = aws_s3_bucket.artifacts.id
+  value       = local.resource_names.artifacts_bucket
 }
 
 
@@ -150,3 +150,4 @@ output "pentest_task_definition_arn" {
   description = "ARN of the PenTest Fargate task definition"
   value       = aws_ecs_task_definition.pentest.arn
 }
+

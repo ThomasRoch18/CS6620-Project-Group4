@@ -90,7 +90,7 @@ resource "aws_launch_template" "dashboard" {
     repo_branch       = var.dashboard_repo_branch
     aws_region        = var.aws_region
     table_name        = aws_dynamodb_table.jobs.name
-    bucket_name       = aws_s3_bucket.artifacts.id
+    bucket_name       = local.resource_names.artifacts_bucket
     sast_queue_url    = aws_sqs_queue.sast.url
     pentest_queue_url = aws_sqs_queue.pentest.url
   }))
@@ -149,3 +149,4 @@ resource "aws_autoscaling_group" "dashboard" {
     propagate_at_launch = true
   }
 }
+

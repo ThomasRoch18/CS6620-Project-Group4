@@ -142,7 +142,7 @@ resource "aws_lambda_function" "dispatcher" {
       SECURITY_GROUPS  = aws_security_group.pentest.id
       ASSIGN_PUBLIC_IP = "DISABLED"
       CONTAINER_NAME   = "pentest-worker"
-      ALLOWED_TARGETS  = "test-target.ush.local:4000"
+      ALLOWED_TARGETS  = "${aws_lb.test_target.dns_name}:4000"
     }
   }
 
@@ -177,7 +177,7 @@ resource "aws_lambda_function" "reconciler" {
   environment {
     variables = {
       TABLE_NAME     = aws_dynamodb_table.jobs.name
-      BUCKET_NAME    = aws_s3_bucket.artifacts.id
+      BUCKET_NAME    = local.resource_names.artifacts_bucket
       CONTAINER_NAME = "pentest-worker"
     }
   }
@@ -209,7 +209,7 @@ resource "aws_lambda_function" "sast" {
   environment {
     variables = {
       TABLE_NAME  = aws_dynamodb_table.jobs.name
-      BUCKET_NAME = aws_s3_bucket.artifacts.id
+      BUCKET_NAME = local.resource_names.artifacts_bucket
     }
   }
 
@@ -228,7 +228,7 @@ resource "aws_lambda_event_source_mapping" "sast" {
   function_name    = aws_lambda_function.sast.arn
 
   batch_size = 1
-  enabled    = false
+  enabled    = true
 
   function_response_types = [
     "ReportBatchItemFailures"
@@ -244,7 +244,7 @@ resource "aws_lambda_event_source_mapping" "pentest" {
   function_name    = aws_lambda_function.dispatcher.arn
 
   batch_size = 1
-  enabled    = false
+  enabled    = true
 
   function_response_types = [
     "ReportBatchItemFailures"
@@ -280,3 +280,4 @@ resource "aws_lambda_event_source_mapping" "notifier" {
     }
   }
 }
+

@@ -115,3 +115,40 @@ resource "aws_vpc_security_group_ingress_rule" "test_target_from_pentest" {
 
   description = "Allow PenTest workers to access the private test target"
 }
+
+# Internal test-target ALB security group
+resource "aws_security_group" "test_target_alb" {
+  name        = "${var.project_name}-test-target-alb-sg"
+  description = "Internal ALB for the test target"
+  vpc_id      = aws_vpc.main.id
+}
+
+# Only PenTest workers can access the internal ALB
+resource "aws_vpc_security_group_ingress_rule" "test_target_alb_from_pentest" {
+  security_group_id            = aws_security_group.test_target_alb.id
+  referenced_security_group_id = aws_security_group.pentest.id
+
+  from_port   = 4000
+  to_port     = 4000
+  ip_protocol = "tcp"
+}
+
+# ALB can forward requests to the ECS test target
+resource "aws_vpc_security_group_egress_rule" "test_target_alb_to_ecs" {
+  security_group_id            = aws_security_group.test_target_alb.id
+  referenced_security_group_id = aws_security_group.test_target.id
+
+  from_port   = 4000
+  to_port     = 4000
+  ip_protocol = "tcp"
+}
+
+# Test-target ECS tasks accept traffic from the internal ALB
+resource "aws_vpc_security_group_ingress_rule" "test_target_from_alb" {
+  security_group_id            = aws_security_group.test_target.id
+  referenced_security_group_id = aws_security_group.test_target_alb.id
+
+  from_port   = 4000
+  to_port     = 4000
+  ip_protocol = "tcp"
+}

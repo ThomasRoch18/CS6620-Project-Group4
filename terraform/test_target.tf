@@ -1,28 +1,34 @@
-# ---------------------------------------
-# Cloud Map Private DNS Namespace
-# ---------------------------------------
+# Internal ALB for the private test target
+resource "aws_lb" "test_target" {
+  name               = "${var.project_name}-test-target-alb"
+  internal           = true
+  load_balancer_type = "application"
 
-resource "aws_service_discovery_private_dns_namespace" "ush" {
-  name        = "ush.local"
-  description = "Private service discovery for Unified Security Hub"
-  vpc         = aws_vpc.main.id
+  subnets         = aws_subnet.private[*].id
+  security_groups = [aws_security_group.test_target_alb.id]
 }
 
-resource "aws_service_discovery_service" "test_target" {
-  name = "test-target"
+resource "aws_lb_target_group" "test_target" {
+  name        = "${var.project_name}-test-target-tg"
+  port        = 4000
+  protocol    = "HTTP"
+  target_type = "ip"
+  vpc_id      = aws_vpc.main.id
 
-  dns_config {
-    namespace_id   = aws_service_discovery_private_dns_namespace.ush.id
-    routing_policy = "MULTIVALUE"
-
-    dns_records {
-      ttl  = 10
-      type = "A"
-    }
+  health_check {
+    path    = "/health"
+    matcher = "200"
   }
+}
 
-  health_check_custom_config {
-    failure_threshold = 1
+resource "aws_lb_listener" "test_target" {
+  load_balancer_arn = aws_lb.test_target.arn
+  port              = 4000
+  protocol          = "HTTP"
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.test_target.arn
   }
 }
 
@@ -99,7 +105,11 @@ resource "aws_ecs_service" "test_target" {
     assign_public_ip = false
   }
 
-  service_registries {
-    registry_arn = aws_service_discovery_service.test_target.arn
+  load_balancer {
+    target_group_arn = aws_lb_target_group.test_target.arn
+    container_name   = "test-target"
+    container_port   = 4000
   }
+
+  depends_on = [aws_lb_listener.test_target]
 }

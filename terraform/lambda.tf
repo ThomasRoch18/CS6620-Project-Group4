@@ -142,7 +142,7 @@ resource "aws_lambda_function" "dispatcher" {
       SECURITY_GROUPS  = aws_security_group.pentest.id
       ASSIGN_PUBLIC_IP = "DISABLED"
       CONTAINER_NAME   = "pentest-worker"
-      ALLOWED_TARGETS  = "test-target.ush.local:4000"
+      ALLOWED_TARGETS  = "${aws_lb.test_target.dns_name}:4000"
     }
   }
 

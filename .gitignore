@@ -28,6 +28,9 @@ override.tf.json
 terraform/*-placeholder.zip
 # Generated Lambda deployment packages
 /lambda-packages/
+/scripts/sweeper-package
+/scripts/dispatcher-package
+/scripts/reconciler-package
 
 # AWS credentials and secrets
 .aws/

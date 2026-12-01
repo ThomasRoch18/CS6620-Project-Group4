@@ -3,11 +3,7 @@
 # ---------------------------------------
 
 locals {
-  python_lambda_names = toset([
-    "dispatcher",
-    "reconciler",
-    "notifier"
-  ])
+  python_lambda_names = toset(["notifier"])
 }
 
 data "archive_file" "lambda_placeholder" {
@@ -79,6 +75,84 @@ resource "aws_lambda_function" "python" {
   }
 }
 
+
+# ---------------------------------------
+# Dispatcher Lambda
+# ---------------------------------------
+
+data "archive_file" "dispatcher" {
+  type        = "zip"
+  source_dir  = "${path.module}/../lambda-packages/dispatcher"
+  output_path = "${path.module}/dispatcher.zip"
+}
+
+resource "aws_lambda_function" "dispatcher" {
+  function_name = "${var.project_name}-dispatcher"
+
+  role    = local.lab_role_arn
+  runtime = "nodejs22.x"
+  handler = "dispatcher/index.handler"
+
+  filename         = data.archive_file.dispatcher.output_path
+  source_code_hash = data.archive_file.dispatcher.output_base64sha256
+
+  timeout     = 30
+  memory_size = 256
+
+  environment {
+    variables = {
+      CLUSTER          = aws_ecs_cluster.pentest.arn
+      TASK_DEFINITION  = aws_ecs_task_definition.pentest.arn
+      SUBNETS          = join(",", aws_subnet.private[*].id)
+      SECURITY_GROUPS  = aws_security_group.pentest.id
+      ASSIGN_PUBLIC_IP = "DISABLED"
+      CONTAINER_NAME   = "pentest-worker"
+      ALLOWED_TARGETS  = ""
+    }
+  }
+
+  tags = {
+    Name = "${var.project_name}-dispatcher"
+  }
+}
+
+# ---------------------------------------
+# Reconciler Lambda
+# ---------------------------------------
+
+data "archive_file" "reconciler" {
+  type        = "zip"
+  source_dir  = "${path.module}/../lambda-packages/reconciler"
+  output_path = "${path.module}/reconciler.zip"
+}
+
+resource "aws_lambda_function" "reconciler" {
+  function_name = "${var.project_name}-reconciler"
+
+  role    = local.lab_role_arn
+  runtime = "nodejs22.x"
+  handler = "reconciler/index.handler"
+
+  filename         = data.archive_file.reconciler.output_path
+  source_code_hash = data.archive_file.reconciler.output_base64sha256
+
+  timeout     = 30
+  memory_size = 256
+
+  environment {
+    variables = {
+      TABLE_NAME     = aws_dynamodb_table.jobs.name
+      BUCKET_NAME    = aws_s3_bucket.artifacts.id
+      CONTAINER_NAME = "pentest-worker"
+    }
+  }
+
+  tags = {
+    Name = "${var.project_name}-reconciler"
+  }
+}
+
+
 # ---------------------------------------
 # SAST Lambda - ECR Container Image
 # ---------------------------------------
@@ -132,7 +206,7 @@ resource "aws_lambda_event_source_mapping" "sast" {
 
 resource "aws_lambda_event_source_mapping" "pentest" {
   event_source_arn = aws_sqs_queue.pentest.arn
-  function_name    = aws_lambda_function.python["dispatcher"].arn
+  function_name    = aws_lambda_function.dispatcher.arn
 
   batch_size = 1
   enabled    = false

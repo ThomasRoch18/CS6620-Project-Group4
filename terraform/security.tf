@@ -103,6 +103,17 @@ resource "aws_security_group" "test_target" {
   }
 }
 
+# Allow the test-target ECS task to reach ECR,
+# CloudWatch Logs, and other required AWS services.
+resource "aws_vpc_security_group_egress_rule" "test_target_outbound" {
+  security_group_id = aws_security_group.test_target.id
+
+  description = "Allow outbound traffic for ECS dependencies"
+
+  cidr_ipv4   = "0.0.0.0/0"
+  ip_protocol = "-1"
+}
+
 # Allow only PenTest worker tasks to reach port 4000
 resource "aws_vpc_security_group_ingress_rule" "test_target_from_pentest" {
   security_group_id = aws_security_group.test_target.id

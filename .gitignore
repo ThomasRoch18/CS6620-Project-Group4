@@ -38,3 +38,4 @@ setup/.state.tmp
 .env
 __pycache__/
 *.zip
+*.auto.tfvars

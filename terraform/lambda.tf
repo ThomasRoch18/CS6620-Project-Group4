@@ -228,7 +228,7 @@ resource "aws_lambda_event_source_mapping" "sast" {
   function_name    = aws_lambda_function.sast.arn
 
   batch_size = 1
-  enabled    = false
+  enabled    = true
 
   function_response_types = [
     "ReportBatchItemFailures"
@@ -244,7 +244,7 @@ resource "aws_lambda_event_source_mapping" "pentest" {
   function_name    = aws_lambda_function.dispatcher.arn
 
   batch_size = 1
-  enabled    = false
+  enabled    = true
 
   function_response_types = [
     "ReportBatchItemFailures"
